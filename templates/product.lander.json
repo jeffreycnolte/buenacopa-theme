@@ -7,11 +7,12 @@
         "heading_line_2": "La cruda no.",
         "subheading": "T\u00f3malo antes de dormir. Despierta listo para conquistar tu d\u00eda.",
         "social_proof_text": "+10,000 ma\u00f1anas sin cruda \u00b7 Garant\u00eda de 30 d\u00edas",
-        "cta_text": "Ver planes \u2192",
         "trust_1": "Env\u00edo gratis",
         "trust_2": "Garant\u00eda 30 d\u00edas",
         "trust_3": "Sin riesgo",
-        "product": "buenacopa-bienestar-post-fiesta"
+        "product": "buenacopa-bienestar-post-fiesta",
+        "subscription_source_product": "buenacopa-bienestar-post-fiesta",
+        "subscription_plan_id": "2829942973"
       }
     },
     "lander-problem": {

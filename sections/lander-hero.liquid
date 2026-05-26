@@ -1,7 +1,7 @@
 {%- comment -%}
   Lander Hero — Above the Fold
   Matches homepage product-hero style: white bg, dark navy text, product image natural.
-  Mobile-first. Massive headline, social proof, product image, price anchor, CTA, trust bar.
+  Mobile-first. Massive headline, social proof, product image, buybox inline, trust bar.
 {%- endcomment -%}
 
 {%- comment -%}
@@ -13,43 +13,156 @@
 {%- endif -%}
 
 {%- liquid
-  assign sub_per_serving = 0
-  for group in product.selling_plan_groups
+  # Full subscription + pricing computation (mirrors lander-buy-box.liquid).
+  assign has_subscription = false
+  assign sub_variant = nil
+  assign sub_plan = nil
+  assign sub_price = 0
+
+  assign sub_source = section.settings.subscription_source_product
+  if sub_source == blank
+    assign sub_source = product
+  endif
+
+  assign target_plan_id_str = section.settings.subscription_plan_id
+  assign target_plan_id = 0
+  if target_plan_id_str != blank
+    assign target_plan_id = target_plan_id_str | plus: 0
+  endif
+
+  for group in sub_source.selling_plan_groups
     if group.selling_plans.size > 0
-      assign sub_plan = group.selling_plans[0]
-      for variant in product.variants
-        for allocation in variant.selling_plan_allocations
-          if allocation.selling_plan.id == sub_plan.id
-            assign sub_variant = variant
-            assign sub_price = allocation.price
+      for plan in group.selling_plans
+        if target_plan_id == 0 or plan.id == target_plan_id
+          assign sub_plan = plan
+          break
+        endif
+      endfor
+      if sub_plan
+        for variant in sub_source.variants
+          for allocation in variant.selling_plan_allocations
+            if allocation.selling_plan.id == sub_plan.id
+              assign sub_variant = variant
+              assign sub_price = allocation.price
+              break
+            endif
+          endfor
+          if sub_variant
             break
           endif
         endfor
         if sub_variant
-          break
+          assign has_subscription = true
         endif
-      endfor
-      break
+        break
+      endif
     endif
   endfor
 
-  if sub_variant
-    assign sub_title_words = sub_variant.title | split: ' '
-    assign sub_servings = 0
-    for word in sub_title_words
+  if section.settings.subscription_source_product == blank
+    if product.tags contains 'bundle' or product.tags contains 'no-subscription'
+      assign has_subscription = false
+    endif
+  endif
+
+  # One-time variant
+  assign onetime_variant = nil
+  for variant in product.variants
+    if variant.available
+      assign onetime_variant = variant
+      break
+    endif
+  endfor
+  if onetime_variant == nil
+    assign onetime_variant = product.variants.first
+  endif
+
+  # Servings from variant title
+  assign servings = 0
+  if onetime_variant
+    assign title_words = onetime_variant.title | split: ' '
+    for word in title_words
       assign word_num = word | plus: 0
       if word_num > 0
-        assign sub_servings = word_num
+        assign servings = word_num
         break
       endif
     endfor
-    if sub_servings == 0
-      assign sub_servings = 1
+  endif
+  if servings == 0
+    assign servings = 10
+  endif
+
+  # Subscription price math
+  assign sub_price_whole = sub_price | divided_by: 100
+  assign sub_price_cents = sub_price | modulo: 100
+  if sub_price > 0 and servings > 0
+    assign sub_per_serving = sub_price | divided_by: servings
+  else
+    assign sub_per_serving = 0
+  endif
+  assign sub_per_whole = sub_per_serving | divided_by: 100
+
+  # One-time price math
+  assign ot_price = onetime_variant.price | default: 0
+  assign ot_compare = onetime_variant.compare_at_price | default: 0
+  assign ot_price_whole = ot_price | divided_by: 100
+  assign ot_price_cents = ot_price | modulo: 100
+  assign ot_compare_whole = ot_compare | divided_by: 100
+  if ot_price > 0 and servings > 0
+    assign ot_per_serving = ot_price | divided_by: servings
+  else
+    assign ot_per_serving = 0
+  endif
+  assign ot_per_whole = ot_per_serving | divided_by: 100
+
+  # Subscription strikethrough anchor
+  if ot_compare > ot_price
+    assign sub_compare_whole = ot_compare_whole
+  else
+    assign sub_compare_whole = ot_price_whole
+  endif
+
+  # Monthly savings
+  assign sub_savings_total = 0
+  if ot_price > sub_price
+    assign sub_savings_total = ot_price | minus: sub_price
+  endif
+  assign sub_savings_whole = sub_savings_total | plus: 50 | divided_by: 100
+
+  # Multi-tier plan detection
+  assign sub_is_multi_tier = false
+  assign sub_recurring_price = sub_price
+  assign sub_anchor_price = sub_variant.price | default: onetime_variant.price
+  if sub_plan and sub_plan.price_adjustments.size > 1
+    assign sub_is_multi_tier = true
+    assign last_adj = sub_plan.price_adjustments.last
+    if last_adj.value_type == 'percentage'
+      assign factor = 100 | minus: last_adj.value
+      assign sub_recurring_price = sub_anchor_price | times: factor | divided_by: 100
+    elsif last_adj.value_type == 'fixed_amount'
+      assign sub_recurring_price = sub_anchor_price | minus: last_adj.value
+    elsif last_adj.value_type == 'price'
+      assign sub_recurring_price = last_adj.value
     endif
-    if sub_price > 0 and sub_servings > 0
-      # Per-toma in pesos, rounded to nearest peso (e.g. \$51.92 → \$52).
-      assign sub_per_serving = sub_price | divided_by: sub_servings | plus: 50 | divided_by: 100
-    endif
+  endif
+  assign sub_recurring_whole = sub_recurring_price | divided_by: 100
+  assign sub_recurring_cents = sub_recurring_price | modulo: 100
+
+  # First-month savings
+  assign retail_anchor = ot_compare
+  if retail_anchor == 0
+    assign retail_anchor = ot_price
+  endif
+  assign sub_first_savings_total = 0
+  if retail_anchor > sub_price
+    assign sub_first_savings_total = retail_anchor | minus: sub_price
+  endif
+  assign sub_first_savings_whole = sub_first_savings_total | plus: 50 | divided_by: 100
+  assign sub_first_savings_pct = 0
+  if retail_anchor > 0
+    assign half = retail_anchor | divided_by: 2
+    assign sub_first_savings_pct = sub_first_savings_total | times: 100 | plus: half | divided_by: retail_anchor
   endif
 -%}
 
@@ -109,28 +222,42 @@
       {% endif %}
     </div>
 
-    {%- comment -%}Price anchor{%- endcomment -%}
-    {% if sub_per_serving > 0 %}
-      <div class="text-center" style="margin-top: 10px;">
-        <span class="text-background/50 font-semibold" style="font-size: 13px;">
-          Desde <strong class="text-background">${{ sub_per_serving }} MXN</strong> por toma con suscripción
-        </span>
-      </div>
-    {% endif %}
+    {%- comment -%}Buybox — inline purchase options above the fold{%- endcomment -%}
+    <div style="margin-top: 16px;">
+      {%- assign t_ssl = 'general.security.ssl_badge' | t -%}
+      {%- assign t_shipping = 'general.security.free_shipping_badge' | t -%}
+      {%- assign t_guarantee = 'general.security.guarantee_badge' | t -%}
 
-    {%- comment -%}CTA button — smooth scroll to buy box{%- endcomment -%}
-    <div class="mx-auto" style="max-width: 480px; margin-top: 16px; padding: 0 16px;" id="lander-hero-cta-wrap">
-      <a
-        href="#lander-buy-box"
-        id="lander-hero-cta"
-        class="w-full flex items-center justify-center gap-2 text-white font-bold rounded-xl transition-all"
-        style="background-color: #00A33C; padding: 14px 0; font-size: 16px; text-decoration: none;"
-        onmouseover="this.style.backgroundColor='#009639'"
-        onmouseout="this.style.backgroundColor='#00A33C'"
-        onclick="event.preventDefault(); var t = document.getElementById('lander-product-form') || document.getElementById('lander-buy-box'); if (t) t.scrollIntoView({behavior:'smooth', block:'start'});"
-      >
-        {{ section.settings.cta_text | default: 'Ver planes →' }}
-      </a>
+      {% render 'brand-buybox',
+        id_prefix: 'lander-hero',
+        product_id: product.id,
+        has_subscription: has_subscription,
+        sub_variant_id: sub_variant.id,
+        sub_plan_id: sub_plan.id,
+        sub_price_raw: sub_price,
+        sub_servings: servings,
+        sub_price_whole: sub_price_whole,
+        sub_price_cents: sub_price_cents,
+        sub_compare_whole: sub_compare_whole,
+        sub_per_whole: sub_per_whole,
+        sub_savings_whole: sub_savings_whole,
+        sub_is_multi_tier: sub_is_multi_tier,
+        sub_recurring_whole: sub_recurring_whole,
+        sub_recurring_cents: sub_recurring_cents,
+        sub_first_savings_whole: sub_first_savings_whole,
+        sub_first_savings_pct: sub_first_savings_pct,
+        onetime_variant_id: onetime_variant.id,
+        onetime_variant_title: onetime_variant.title,
+        onetime_price_raw: ot_price,
+        onetime_price_whole: ot_price_whole,
+        onetime_price_cents: ot_price_cents,
+        onetime_compare_whole: ot_compare_whole,
+        onetime_per_whole: ot_per_whole,
+        onetime_available: onetime_variant.available,
+        trust_ssl: t_ssl,
+        trust_shipping: t_shipping,
+        trust_guarantee: t_guarantee
+      %}
     </div>
 
     {%- comment -%}Trust bar{%- endcomment -%}
@@ -144,7 +271,7 @@
 </section>
 
 {%- comment -%}Sticky CTA — rendered OUTSIDE the hero section to avoid overflow:hidden clipping{%- endcomment -%}
-{% render 'brand-sticky-cta', target_id: 'lander-product-form', sub_price: sub_price %}
+{% render 'brand-sticky-cta', target_id: 'lander-hero-product-form', sub_price: sub_price %}
 
 {% schema %}
 {
@@ -181,12 +308,6 @@
     },
     {
       "type": "text",
-      "id": "cta_text",
-      "label": "CTA Button Text",
-      "default": "Ver planes →"
-    },
-    {
-      "type": "text",
       "id": "trust_1",
       "label": "Trust Badge 1",
       "default": "Envío gratis"
@@ -207,6 +328,22 @@
       "type": "product",
       "id": "product",
       "label": "Product"
+    },
+    {
+      "type": "header",
+      "content": "Subscription source override"
+    },
+    {
+      "type": "product",
+      "id": "subscription_source_product",
+      "label": "Subscription source product",
+      "info": "Optional. Use when the page product is a Shopify Bundle. The sub tile will pull its variant + plan from this product instead."
+    },
+    {
+      "type": "text",
+      "id": "subscription_plan_id",
+      "label": "Subscription plan ID (optional)",
+      "info": "When the product has multiple selling plans, this picks the specific plan to render. Leave blank to use the first plan."
     }
   ],
   "presets": [
