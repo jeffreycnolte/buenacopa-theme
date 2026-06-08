@@ -1,34 +1,122 @@
-/* ===== CSS Custom Properties ===== */
+/* ============================================================================
+   FAENA DESIGN SYSTEM — token layer (source of truth)
+   Hex/px/rem tokens from the finalized design-system export (2026-06-07).
+   Fonts are SUBSTITUTES (Nunito/Archivo) until licensed Helvetica Rounded +
+   GT Pressura binaries land — wire the scale, swap families later.
+   Brand is FLAT: no drop shadows on UI; separation via contrast + 1.5px hairlines.
+   ============================================================================ */
 :root {
-  --background: 215 82% 14%;
+  /* ---- Color — brand (bg = background · txt = text · cta = action only) ---- */
+  --bc-navy:   #001F4D; /* dominant ink — header/footer, dark sections, body text on light */
+  --bc-blue:   #1240C4; /* electric brand panels, links */
+  --bc-green:  #00A84A; /* cta/accent ONLY — primary buttons, savings, availability */
+  --bc-powder: #D4E3F7; /* soft cards / tinted surfaces */
+  --bc-cream:  #EEF1F2; /* light neutral page background; also txt on navy */
+  --bc-white:  #FFFFFF; /* cards/surfaces */
+
+  /* ---- Brand ramps (hover / pressed states) ---- */
+  --navy-900:  #00132F;
+  --navy-700:  #001F4D; /* = brand navy */
+  --navy-600:  #062A63; /* navy button hover */
+  --blue-700:  #0D2F93;
+  --blue-600:  #1240C4; /* = brand blue */
+  --blue-500:  #2554DE;
+  --blue-300:  #8FB0F0; /* muted accent on dark */
+  --green-700: #007F38; /* CTA pressed */
+  --green-600: #00A84A; /* = brand green (CTA default) */
+  --green-500: #12C25E; /* CTA hover */
+
+  /* ---- Color — semantic ---- */
+  --color-bg:           #EEF1F2; /* page background (cream) */
+  --color-surface:      #FFFFFF; /* card / panel surface */
+  --color-surface-soft: #D4E3F7; /* soft tinted card (powder) */
+  --color-bg-invert:    #001F4D; /* dark section background (navy) */
+  --color-fg:           #001F4D; /* primary text on light */
+  --color-fg-muted:     #5C6B76; /* muted / secondary text */
+  --color-fg-invert:    #EEF1F2; /* text on navy/blue */
+  --color-border:       rgba(0, 31, 77, 0.14); /* hairline / divider / outline */
+  --color-accent:       #00A84A; /* success / availability / savings */
+  --color-success:      #00A84A;
+  --color-error:        #C2341F; /* suggested placeholder — brand had no red */
+  --color-link:         #1240C4;
+  --color-cta:          #00A84A; /* commerce CTA (green pill) */
+  --color-cta-fg:       #FFFFFF;
+
+  /* ---- Typography (families are substitutes — wire the scale) ----
+     NOTE: --font-body is declared as Nunito per the DS; the live `body{}` rule
+     still uses Inter until the typography migration PR flips it. */
+  --font-heading: 'Nunito', system-ui, -apple-system, sans-serif;  /* ~Helvetica Rounded */
+  --font-body:    'Nunito', system-ui, -apple-system, sans-serif;
+  --font-label:   'Archivo', system-ui, sans-serif;                /* ~GT Pressura (eyebrows/labels) */
+
+  --text-display-size: clamp(2.75rem, 6vw, 4.75rem); --text-display-line: 0.95; --text-display-weight: 800;
+  --text-h1-size: clamp(2.25rem, 4.5vw, 3.25rem); --text-h1-line: 1.02; --text-h1-weight: 800;
+  --text-h2-size: clamp(1.6rem, 3vw, 2.25rem); --text-h2-line: 1.06; --text-h2-weight: 800;
+  --text-h3-size: 1.375rem; --text-h3-line: 1.15; --text-h3-weight: 700;
+  --text-lead-size: 1.25rem; --text-lead-line: 1.4; --text-lead-weight: 600;
+  --text-body-size: 1rem; --text-body-line: 1.55; --text-body-weight: 400;
+  --text-body-strong-size: 1rem; --text-body-strong-line: 1.55; --text-body-strong-weight: 700;
+  --text-sm-size: 0.875rem; --text-sm-line: 1.45; --text-sm-weight: 500;
+  --text-eyebrow-size: 0.75rem; --text-eyebrow-line: 1; --text-eyebrow-weight: 600;
+
+  /* ---- Spacing (4px base) ---- */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px; --space-5: 24px;
+  --space-6: 32px; --space-7: 48px; --space-8: 64px; --space-9: 96px;
+
+  /* ---- Radius ---- */
+  --radius-sm:   8px;
+  --radius-md:   16px;  /* small controls, thumbnails */
+  --radius-lg:   24px;  /* card radius (product cards, panels) */
+  --radius-xl:   32px;  /* hero / large containers */
+  --radius-pill: 999px; /* CTA button radius + chips/badges */
+
+  /* ---- Elevation — FLAT (no blur shadows on UI) ---- */
+  --shadow-none: none;
+  --hairline:    1.5px solid rgba(0, 31, 77, 0.14);
+  --shadow-flat: 6px 8px 0 #00132F; /* graphic offset behind illustrations only — NOT UI elevation */
+
+  /* ---- Motion ---- */
+  --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast:    140ms;
+  --dur:         220ms;
+
+  /* ==========================================================================
+     LEGACY BRIDGE — shadcn-style HSL triplets consumed by the prebuilt
+     tailwind.min.css utilities (bg-accent, bg-background, …) across ~19 files.
+     Kept for compatibility; brand inks repointed to the EXACT Faena hex above
+     (expressed as HSL). The page stays dark-themed here — the cream/light-theme
+     flip happens in the section-sweep PRs, not this one.
+     ========================================================================== */
+  --background: 216 100% 15%;   /* navy #001F4D */
   --foreground: 0 0% 100%;
   --card: 215 100% 20%;
   --card-foreground: 0 0% 100%;
   --popover: 215 100% 20%;
   --popover-foreground: 0 0% 100%;
-  --primary: 215 100% 35%;
+  --primary: 225 83% 42%;       /* brand blue #1240C4 */
   --primary-foreground: 0 0% 100%;
   --secondary: 215 82% 18%;
   --secondary-foreground: 0 0% 100%;
   --muted: 215 60% 22%;
   --muted-foreground: 210 30% 72%;
-  --accent: 149 100% 34%;
+  --accent: 147 100% 33%;       /* brand green #00A84A */
   --accent-foreground: 0 0% 100%;
-  --accent-contrast: 149 100% 24%;
-  --destructive: 0 84% 60%;
+  --accent-contrast: 147 100% 25%; /* green-700 #007F38 */
+  --destructive: 8 72% 44%;     /* error #C2341F */
   --destructive-foreground: 0 0% 100%;
   --border: 215 50% 25%;
   --input: 215 50% 25%;
-  --ring: 149 100% 34%;
+  --ring: 147 100% 33%;
   --radius: 0.75rem;
-  --header-bg: 215 82% 14%;
-  --hero-bg: 215 82% 14%;
-  --section-alt: 215 82% 11%;
-  --cta-green: 149 100% 34%;
+  --header-bg: 216 100% 15%;    /* navy #001F4D */
+  --hero-bg: 216 100% 15%;      /* navy #001F4D */
+  --section-alt: 216 100% 9%;   /* navy-900 #00132F */
+  --cta-green: 147 100% 33%;    /* brand green #00A84A */
   --light-gray: 200 10% 93%;
   --light-blue: 211 100% 90%;
   --text-light: 0 0% 100%;
-  --text-dark: 215 82% 14%;
+  --text-dark: 216 100% 15%;    /* navy #001F4D */
 }
 
 /* ===== Skip to Content ===== */
@@ -103,30 +191,56 @@ h1, h2, h3, h4, h5, h6 {
 
 /* ===== Component Classes ===== */
 /* .btn-cta — single source of truth for primary buttons across the theme.
-   Spec from the brand guide (sections/brand-guide.liquid Buttons section):
-   green (accent), Nunito 800, 14px/32px padding, 12px border-radius (rounded-rect, NOT pill),
-   subtle hover (color shift only — no scale, no big shadow). */
+   Faena design-system spec (2026-06-07 export):
+   commerce CTA = GREEN (--green-600), full PILL (999px), Nunito 800, white text,
+   subtle hover (green-500) + pressed (green-700 + scale .97). Brand is FLAT — no
+   drop shadow. Secondary actions use the .btn-cta--navy modifier. Auto-width by
+   default; add .btn-cta--full for buy-box / cart / checkout (full-width on mobile).
+   NOTE: shape changed from the old rounded-rect 12px → full pill; colour stays green. */
 .btn-cta {
-  background-color: hsl(var(--accent));
-  color: hsl(var(--accent-foreground));
-  font-family: 'Nunito', 'Inter', system-ui, sans-serif;
+  background-color: var(--green-600);
+  color: var(--color-cta-fg);
+  font-family: var(--font-heading);
   font-weight: 800;
   font-size: 15px;
+  letter-spacing: 0.005em;
   padding: 14px 32px;
-  border-radius: 12px;
-  transition: background-color 0.2s, opacity 0.2s;
+  border-radius: var(--radius-pill);
+  transition: transform var(--dur-fast) var(--ease-out), background-color 180ms, color 180ms;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: center;
+  gap: 9px;
   border: none;
   cursor: pointer;
   text-decoration: none;
 }
 .btn-cta:hover {
-  opacity: 0.92;
+  background-color: var(--green-500);
 }
 .btn-cta:active {
-  opacity: 0.85;
+  background-color: var(--green-700);
+  transform: scale(0.97);
+}
+.btn-cta:focus-visible {
+  outline: 3px solid rgba(18, 64, 196, 0.5); /* --blue-600 @ 50% */
+  outline-offset: 2px;
+}
+
+/* Secondary — navy pill (checkout "Finalizar compra", "Conoce nuestra historia") */
+.btn-cta--navy {
+  background-color: var(--navy-700);
+}
+.btn-cta--navy:hover {
+  background-color: var(--navy-600);
+}
+.btn-cta--navy:active {
+  background-color: var(--navy-900);
+}
+
+/* Full-width modifier — buy-box / cart / checkout CTAs */
+.btn-cta--full {
+  width: 100%;
 }
 
 .btn-secondary {

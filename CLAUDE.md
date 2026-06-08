@@ -35,13 +35,19 @@ Render via `{% render 'brand-<name>', ... %}`.
 
 `sections/brand-guide.liquid` (page handle: `brand-guide`) is the live spec for everything below. When in doubt, render that page.
 
-### Colors
-- **Navy** `#001D45` — primary backgrounds, header, footer
-- **Blue** `#0056D0` — brand, cards, secondary backgrounds
-- **Green** `#00A33C` — CTAs and functional accents only; never dominant
-- **White** `#FFFFFF`
+### Colors (Faena design system — finalized 2026-06-07)
+Canonical tokens live in `assets/theme.css` `:root` (`--bc-*` brand, `--color-*` semantic). Use the token, never a raw hex.
+- **Navy** `#001F4D` (`--bc-navy`) — dominant ink: header/footer, dark sections, body text on light
+- **Blue** `#1240C4` (`--bc-blue`) — electric brand panels, links
+- **Green** `#00A84A` (`--bc-green`) — CTA/accent **only** (buttons, savings, availability); never dominant
+- **Powder** `#D4E3F7` (`--bc-powder`) — soft tinted cards/surfaces
+- **Cream** `#EEF1F2` (`--bc-cream`) — light page background; also text on navy
+- **White** `#FFFFFF` (`--bc-white`)
 
-**Deprecated, do not use:** `#071D40` (old navy), `#00AB43` (old green). Replace on sight.
+Hover/pressed use the ramps (`--green-500`/`--green-700`, `--navy-600`/`--navy-900`, etc.).
+**Brand is FLAT:** no drop shadows on UI — separation comes from colour contrast + 1.5px hairlines (`--hairline`).
+
+**Deprecated, do not use:** `#001D45` / `#071D40` (old navy), `#0056D0` (old blue), `#00A33C` / `#00AB43` (old green). Replace on sight. The black CTA token `#111111` is dead — never use.
 
 ### Typography
 - **Nunito** — display/headings (weights 700/800/900)
@@ -50,7 +56,8 @@ Render via `{% render 'brand-<name>', ... %}`.
 
 ### Primary button — global standard
 - Class: **`.btn-cta`** (defined in `assets/theme.css`)
-- Spec: rounded-rect (12px, **not pill**), Nunito 800, 15px, 14px/32px padding, accent green, subtle hover (opacity only)
+- Spec: **full pill** (`--radius-pill` = 999px, **not** rounded-rect), green (`--green-600`), white text, Nunito 800, 15px, 14px/32px padding, `0.005em` tracking. Hover → `--green-500`; pressed → `--green-700` + `scale(.97)`; `:focus-visible` → 3px blue ring. **No drop shadow** (brand is flat).
+- Modifiers: **`.btn-cta--navy`** = secondary navy pill (checkout, "Conoce nuestra historia"); **`.btn-cta--full`** = full-width (buy-box / cart / checkout).
 - Render via: `{% render 'brand-button', text: '…', href: '…' %}`
 - One button. Everywhere. (lander, hero, buybox, cart, about, contact, 404)
 - `brand-button` accepts `tag: 'button'` for `<button>`, `full_width: true`, `class_extra: 'flex-1 …'`, `onclick: '…'`
